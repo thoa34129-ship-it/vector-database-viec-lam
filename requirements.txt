@@ -1,0 +1,9 @@
+Django
+psycopg[binary]
+sentence-transformers
+PyMuPDF
+python-docx
+numpy
+pandas
+scikit-learn
+streamlit

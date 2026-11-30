@@ -1,0 +1,143 @@
+{% extends 'base.html' %}
+
+{% block title %}Phát hiện tin tuyển dụng trùng lặp - JobFinder{% endblock %}
+
+{% block content %}
+<div class="max-w-7xl mx-auto px-4 sm:px-6 lg:px-8 py-8">
+    <div class="mb-8">
+        <h1 class="text-3xl font-bold text-slate-900">Phát hiện tin tuyển dụng trùng lặp (Duplicate Detection)</h1>
+        <p class="text-slate-600 text-sm mt-1">
+            Sử dụng khoảng cách Cosine giữa các vector nội dung tin để phát hiện các tin đăng lại, biến thể hoặc nội dung gần như giống hệt nhau.
+        </p>
+    </div>
+
+    <!-- Khung chọn tin và ngưỡng -->
+    <div class="bg-white p-6 rounded-2xl border border-slate-200 shadow-sm mb-8">
+        <form method="get" class="space-y-4">
+            <div>
+                <label class="block text-xs font-semibold text-slate-700 uppercase tracking-wider mb-1">
+                    Chọn tin tuyển dụng cần đối chiếu
+                </label>
+                <select name="job_id" class="w-full px-4 py-2.5 border border-gray-300 rounded-lg focus:ring-2 focus:ring-emerald-500 focus:border-emerald-500 text-sm" required>
+                    <option value="">-- Chọn một tin tuyển dụng --</option>
+                    {% for opt in job_options %}
+                        <option value="{{ opt.job_id }}" {% if selected_id == opt.job_id %}selected{% endif %}>
+                            #{{ opt.job_id }} · {{ opt.job_title }} ({{ opt.location|default:"Toàn quốc" }})
+                        </option>
+                    {% endfor %}
+                </select>
+            </div>
+
+            <div class="flex flex-col sm:flex-row sm:items-center justify-between gap-4 pt-2">
+                <div class="flex items-center space-x-3">
+                    <label class="text-xs font-medium text-slate-700">Ngưỡng khoảng cách Cosine:</label>
+                    <select name="threshold" class="px-3 py-1.5 border border-gray-300 rounded-lg text-xs">
+                        <option value="0.01" {% if threshold == 0.01 %}selected{% endif %}>0.01 (Cực kỳ nghiêm ngặt)</option>
+                        <option value="0.02" {% if threshold == 0.02 %}selected{% endif %}>0.02 (Khuyến nghị chuẩn)</option>
+                        <option value="0.05" {% if threshold == 0.05 %}selected{% endif %}>0.05 (Rộng rãi)</option>
+                        <option value="0.08" {% if threshold == 0.08 %}selected{% endif %}>0.08 (Nội dung tương đồng)</option>
+                        <option value="0.10" {% if threshold == 0.10 %}selected{% endif %}>0.10 (Ngưỡng lỏng)</option>
+                    </select>
+                    <span class="text-xs text-slate-400">(Khoảng cách càng nhỏ = càng giống nhau)</span>
+                </div>
+
+                <button type="submit" class="px-6 py-2.5 bg-amber-600 hover:bg-amber-700 text-white font-medium rounded-lg text-sm transition shadow-sm">
+                    Đối chiếu trùng lặp
+                </button>
+            </div>
+        </form>
+    </div>
+
+    <!-- Tin gốc đang đối chiếu -->
+    {% if selected_job %}
+        <div class="bg-amber-50 border border-amber-200 p-6 rounded-xl mb-8 space-y-2">
+            <div class="text-xs font-semibold text-amber-800 uppercase tracking-wider">Tin tuyển dụng gốc đang rà soát:</div>
+            <h2 class="text-xl font-bold text-slate-900">{{ selected_job.job_title }}</h2>
+            <div class="flex flex-wrap gap-x-6 text-xs text-slate-600">
+                <span>Mã tin: <strong>#{{ selected_job.job_id }}</strong></span>
+                <span>Địa điểm: <strong>{{ selected_job.location|default:"Chưa cập nhật" }}</strong></span>
+                <span>Mức lương: <strong>{{ selected_job.salary|default:"Thỏa thuận" }}</strong></span>
+            </div>
+            {% if selected_job.description %}
+                <p class="text-xs text-slate-600 pt-2 border-t border-amber-100 line-clamp-2">
+                    {{ selected_job.description }}
+                </p>
+            {% endif %}
+        </div>
+    {% endif %}
+
+    <!-- Kết quả đối chiếu -->
+    {% if results is not None %}
+        <div class="space-y-8">
+            <!-- Nhóm 1: Tin trùng lặp dưới ngưỡng -->
+            <div class="space-y-4">
+                <div class="flex items-center justify-between pb-2 border-b border-slate-200">
+                    <h2 class="text-lg font-bold text-red-600 flex items-center">
+                        <svg class="w-5 h-5 mr-1.5" fill="none" stroke="currentColor" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M12 9v2m0 4h.01m-6.938 4h13.856c1.54 0 2.502-1.667 1.732-3L13.732 4c-.77-1.333-2.694-1.333-3.464 0L3.34 16c-.77 1.333.192 3 1.732 3z"></path></svg>
+                        Tin có khả năng trùng lặp cao ({{ results.duplicates|length }} tin)
+                    </h2>
+                    <span class="text-xs text-slate-500">Đối chiếu trong {{ elapsed_ms|floatformat:0 }} ms</span>
+                </div>
+
+                {% if results.duplicates %}
+                    <div class="grid grid-cols-1 gap-4">
+                        {% for job in results.duplicates %}
+                            <div class="bg-red-50/50 p-6 rounded-xl border border-red-200 shadow-sm flex flex-col sm:flex-row justify-between items-start sm:items-center gap-4">
+                                <div class="space-y-1">
+                                    <h3 class="text-base font-bold text-slate-900">
+                                        <a href="{% url 'job_detail' job.job_id %}" class="hover:text-red-700">#{{ job.job_id }} · {{ job.job_title }}</a>
+                                    </h3>
+                                    <div class="flex flex-wrap gap-x-4 text-xs text-slate-500">
+                                        <span>Địa điểm: {{ job.location|default:"Toàn quốc" }}</span>
+                                        <span>Lương: {{ job.salary|default:"Thỏa thuận" }}</span>
+                                    </div>
+                                </div>
+                                <div class="flex items-center space-x-4 shrink-0">
+                                    <div class="text-right">
+                                        <div class="text-xs text-red-600 font-semibold">Trùng lặp (<= {{ threshold }})</div>
+                                        <div class="text-sm font-bold text-red-700 bg-white px-2.5 py-0.5 rounded border border-red-200">
+                                            Khoảng cách: {{ job.distance|floatformat:4 }}
+                                        </div>
+                                    </div>
+                                    <a href="{% url 'job_detail' job.job_id %}" class="px-3 py-1.5 bg-white border border-red-200 hover:bg-red-600 hover:text-white text-xs font-medium rounded-lg transition">
+                                        Xem tin
+                                    </a>
+                                </div>
+                            </div>
+                        {% endfor %}
+                    </div>
+                {% else %}
+                    <div class="p-6 bg-slate-50 rounded-xl border border-slate-200 text-slate-500 text-sm text-center">
+                        Không phát hiện tin tuyển dụng nào vượt ngưỡng trùng lặp ({{ threshold }}). Tin của bạn an toàn!
+                    </div>
+                {% endif %}
+            </div>
+
+            <!-- Nhóm 2: Các tin tương tự nhất kế tiếp -->
+            {% if results.similar %}
+                <div class="space-y-4">
+                    <h2 class="text-base font-bold text-slate-800 pb-2 border-b border-slate-200">
+                        Các tin tương tự nhất nhưng nằm ngoài ngưỡng trùng lặp ({{ results.similar|length }} tin)
+                    </h2>
+                    <div class="grid grid-cols-1 gap-3">
+                        {% for job in results.similar %}
+                            <div class="bg-white p-4 rounded-xl border border-slate-200 flex justify-between items-center text-sm">
+                                <div>
+                                    <a href="{% url 'job_detail' job.job_id %}" class="font-semibold text-slate-800 hover:text-brand-600">
+                                        #{{ job.job_id }} · {{ job.job_title }}
+                                    </a>
+                                    <span class="text-xs text-slate-400 ml-2">({{ job.location|default:"Toàn quốc" }})</span>
+                                </div>
+                                <div class="flex items-center space-x-3">
+                                    <span class="text-xs text-slate-500">Khoảng cách: <strong class="text-slate-700">{{ job.distance|floatformat:4 }}</strong></span>
+                                    <a href="{% url 'job_detail' job.job_id %}" class="text-xs text-brand-600 hover:underline">Chi tiết</a>
+                                </div>
+                            </div>
+                        {% endfor %}
+                    </div>
+                </div>
+            {% endif %}
+        </div>
+    {% endif %}
+</div>
+{% endblock %}

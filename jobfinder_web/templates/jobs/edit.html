@@ -1,0 +1,120 @@
+{% extends 'base.html' %}
+
+{% block title %}Chỉnh sửa tin tuyển dụng - JobFinder{% endblock %}
+
+{% block content %}
+<div class="max-w-4xl mx-auto px-4 sm:px-6 lg:px-8 py-10">
+    <div class="mb-8">
+        <h1 class="text-3xl font-bold text-slate-900">Chỉnh sửa tin tuyển dụng</h1>
+        <p class="text-slate-600 text-sm mt-1">
+            Sau khi lưu, hệ thống sẽ tự động cập nhật lại vector embedding tương ứng trong cơ sở dữ liệu pgvector.
+        </p>
+    </div>
+
+    <form method="post" class="bg-white p-8 rounded-2xl border border-slate-200 shadow-sm space-y-6">
+        {% csrf_token %}
+
+        {% if form.errors %}
+            <div class="p-4 bg-red-50 text-red-700 text-sm rounded-lg border border-red-200">
+                Vui lòng kiểm tra lại các trường thông tin.
+            </div>
+        {% endif %}
+
+        <!-- Nhóm thông tin cơ bản -->
+        <div class="space-y-4">
+            <h2 class="text-base font-bold text-slate-800 border-b border-slate-100 pb-2">1. Thông tin chung</h2>
+            
+            <div class="grid grid-cols-1 sm:grid-cols-2 gap-4">
+                <div>
+                    <label class="block text-xs font-semibold text-slate-700 uppercase tracking-wider mb-1">Tên công việc <span class="text-red-500">*</span></label>
+                    {{ form.job_title }}
+                </div>
+                <div>
+                    <label class="block text-xs font-semibold text-slate-700 uppercase tracking-wider mb-1">Tên công ty <span class="text-red-500">*</span></label>
+                    {{ form.company_name }}
+                </div>
+            </div>
+
+            <div class="grid grid-cols-1 sm:grid-cols-2 gap-4">
+                <div>
+                    <label class="block text-xs font-semibold text-slate-700 uppercase tracking-wider mb-1">Địa điểm làm việc <span class="text-red-500">*</span></label>
+                    {{ form.location }}
+                </div>
+                <div>
+                    <label class="block text-xs font-semibold text-slate-700 uppercase tracking-wider mb-1">Hình thức làm việc</label>
+                    {{ form.contract_type }}
+                </div>
+            </div>
+
+            <div class="grid grid-cols-1 sm:grid-cols-3 gap-4">
+                <div>
+                    <label class="block text-xs font-semibold text-slate-700 uppercase tracking-wider mb-1">Mức lương hiển thị</label>
+                    {{ form.salary }}
+                </div>
+                <div>
+                    <label class="block text-xs font-semibold text-slate-700 uppercase tracking-wider mb-1">Lương tối thiểu (triệu)</label>
+                    {{ form.salary_min }}
+                </div>
+                <div>
+                    <label class="block text-xs font-semibold text-slate-700 uppercase tracking-wider mb-1">Lương tối đa (triệu)</label>
+                    {{ form.salary_max }}
+                </div>
+            </div>
+
+            <div class="grid grid-cols-1 sm:grid-cols-2 gap-4">
+                <div>
+                    <label class="block text-xs font-semibold text-slate-700 uppercase tracking-wider mb-1">Ngành nghề</label>
+                    {{ form.category }}
+                </div>
+                <div>
+                    <label class="block text-xs font-semibold text-slate-700 uppercase tracking-wider mb-1">Kinh nghiệm yêu cầu</label>
+                    {{ form.experience_required }}
+                </div>
+            </div>
+        </div>
+
+        <!-- Nhóm chi tiết -->
+        <div class="space-y-4 pt-4 border-t border-slate-100">
+            <h2 class="text-base font-bold text-slate-800 border-b border-slate-100 pb-2">2. Chi tiết yêu cầu & đãi ngộ</h2>
+
+            <div>
+                <label class="block text-xs font-semibold text-slate-700 uppercase tracking-wider mb-1">Kỹ năng yêu cầu</label>
+                {{ form.technical_skills }}
+            </div>
+
+            <div>
+                <label class="block text-xs font-semibold text-slate-700 uppercase tracking-wider mb-1">Mô tả công việc <span class="text-red-500">*</span></label>
+                {{ form.description }}
+            </div>
+
+            <div>
+                <label class="block text-xs font-semibold text-slate-700 uppercase tracking-wider mb-1">Yêu cầu ứng viên</label>
+                {{ form.requirements_text }}
+            </div>
+
+            <div>
+                <label class="block text-xs font-semibold text-slate-700 uppercase tracking-wider mb-1">Quyền lợi</label>
+                {{ form.benefits }}
+            </div>
+        </div>
+
+        <div class="flex items-center justify-between pt-6 border-t border-slate-100">
+            <form action="{% url 'delete_job' job.job_id %}" method="post" onsubmit="return confirm('Bạn có chắc chắn muốn xóa tin này không?');">
+                {% csrf_token %}
+                <button type="submit" class="text-sm font-medium text-red-600 hover:text-red-700">
+                    Xóa tin tuyển dụng này
+                </button>
+            </form>
+
+            <div class="flex items-center space-x-4">
+                <a href="{% url 'job_detail' job.job_id %}" class="px-5 py-2.5 text-sm font-medium text-slate-600 hover:text-slate-800">
+                    Hủy
+                </a>
+                <button type="submit" class="px-6 py-2.5 bg-brand-600 hover:bg-brand-700 text-white font-medium rounded-lg text-sm transition shadow-sm">
+                    Lưu & Cập nhật Vector AI
+                </button>
+            </div>
+        </div>
+    </form>
+</div>
+{% endblock %}

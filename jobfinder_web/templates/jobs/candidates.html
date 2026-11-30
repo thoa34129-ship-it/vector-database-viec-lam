@@ -1,0 +1,143 @@
+{% extends 'base.html' %}
+
+{% block title %}Tìm kiếm ứng viên phù hợp - JobFinder{% endblock %}
+
+{% block content %}
+<div class="max-w-7xl mx-auto px-4 sm:px-6 lg:px-8 py-8">
+    <div class="mb-8">
+        <h1 class="text-3xl font-bold text-slate-900">Tìm kiếm ứng viên phù hợp (Candidate Search)</h1>
+        <p class="text-slate-600 text-sm mt-1">
+            Sử dụng toàn bộ nội dung của tin tuyển dụng làm vector truy vấn (query) để tìm những hồ sơ CV có vector ngữ nghĩa gần nhất trong kho ứng viên.
+        </p>
+    </div>
+
+    <!-- Khung chọn tin -->
+    <div class="bg-white p-6 rounded-2xl border border-slate-200 shadow-sm mb-8">
+        <form method="get" class="space-y-4">
+            <div>
+                <label class="block text-xs font-semibold text-slate-700 uppercase tracking-wider mb-1">
+                    Chọn tin tuyển dụng làm cơ sở tìm kiếm
+                </label>
+                <select name="job_id" class="w-full px-4 py-2.5 border border-gray-300 rounded-lg focus:ring-2 focus:ring-emerald-500 focus:border-emerald-500 text-sm" required>
+                    <option value="">-- Chọn một tin tuyển dụng --</option>
+                    {% if my_jobs %}
+                        <optgroup label="-- Tin do bạn đăng --">
+                            {% for job in my_jobs %}
+                                <option value="{{ job.job_id }}" {% if selected_id == job.job_id %}selected{% endif %}>
+                                    ⭐ #{{ job.job_id }} · {{ job.job_title }} ({{ job.location|default:"Toàn quốc" }})
+                                </option>
+                            {% endfor %}
+                        </optgroup>
+                    {% endif %}
+                    <optgroup label="-- Toàn bộ kho tin tuyển dụng --">
+                        {% for opt in all_job_options %}
+                            <option value="{{ opt.job_id }}" {% if selected_id == opt.job_id %}selected{% endif %}>
+                                #{{ opt.job_id }} · {{ opt.job_title }} ({{ opt.location|default:"Toàn quốc" }})
+                            </option>
+                        {% endfor %}
+                    </optgroup>
+                </select>
+            </div>
+
+            <div class="grid grid-cols-1 sm:grid-cols-2 gap-4 pt-2">
+                <div>
+                    <label class="block text-xs font-semibold text-slate-700 uppercase tracking-wider mb-1">
+                        Lọc theo địa điểm ứng viên (tùy chọn)
+                    </label>
+                    <input type="text" name="location" value="{{ location }}" placeholder="Ví dụ: Hà Nội, Hồ Chí Minh..." class="w-full px-4 py-2 border border-gray-300 rounded-lg text-sm">
+                </div>
+                <div>
+                    <label class="block text-xs font-semibold text-slate-700 uppercase tracking-wider mb-1">
+                        Số lượng ứng viên muốn tìm
+                    </label>
+                    <select name="num_results" class="w-full px-4 py-2 border border-gray-300 rounded-lg text-sm">
+                        <option value="5">5 ứng viên hàng đầu</option>
+                        <option value="10" selected>10 ứng viên hàng đầu</option>
+                        <option value="20">20 ứng viên hàng đầu</option>
+                    </select>
+                </div>
+            </div>
+
+            <div class="flex justify-end pt-2">
+                <button type="submit" class="px-6 py-2.5 bg-brand-600 hover:bg-brand-700 text-white font-medium rounded-lg text-sm transition shadow-sm flex items-center space-x-2">
+                    <svg class="w-4 h-4" fill="none" stroke="currentColor" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M21 21l-6-6m2-5a7 7 0 11-14 0 7 7 0 0114 0z"></path></svg>
+                    <span>Tìm ứng viên phù hợp</span>
+                </button>
+            </div>
+        </form>
+    </div>
+
+    <!-- Thông tin tin đã chọn -->
+    {% if selected_job %}
+        <div class="bg-blue-50 border border-blue-200 p-6 rounded-xl mb-8 space-y-2">
+            <div class="text-xs font-semibold text-blue-800 uppercase tracking-wider">Tin tuyển dụng đang tìm ứng viên:</div>
+            <h2 class="text-xl font-bold text-slate-900">{{ selected_job.job_title }}</h2>
+            <div class="flex flex-wrap gap-x-6 text-xs text-slate-600">
+                <span>Địa điểm: <strong>{{ selected_job.location|default:"Chưa cập nhật" }}</strong></span>
+                <span>Mức lương: <strong>{{ selected_job.salary|default:"Thỏa thuận" }}</strong></span>
+                <span>Yêu cầu kỹ năng: <strong>{{ selected_job.technical_skills|default:"Không nêu" }}</strong></span>
+            </div>
+        </div>
+    {% endif %}
+
+    <!-- Kết quả ứng viên -->
+    {% if results is not None %}
+        <div class="space-y-4">
+            <div class="flex items-center justify-between pb-2 border-b border-slate-200">
+                <h2 class="text-lg font-bold text-slate-900">
+                    Danh sách ứng viên phù hợp ({% if results %}{{ results|length }}{% else %}0{% endif %} hồ sơ)
+                </h2>
+                <span class="text-xs text-slate-500">
+                    Thời gian tìm kiếm: <strong class="text-slate-800">{{ elapsed_ms|floatformat:0 }} ms</strong>
+                </span>
+            </div>
+
+            {% if results %}
+                <div class="grid grid-cols-1 gap-4">
+                    {% for cand in results %}
+                        <div class="bg-white p-6 rounded-xl border border-slate-200 shadow-sm hover:shadow-md transition">
+                            <div class="flex flex-col sm:flex-row sm:items-start justify-between gap-4">
+                                <div class="space-y-2 flex-1">
+                                    <div class="flex items-center space-x-2">
+                                        <div class="w-9 h-9 rounded-full bg-blue-100 text-blue-700 flex items-center justify-center font-bold text-sm">
+                                            {{ cand.full_name|make_list|first|upper }}
+                                        </div>
+                                        <div>
+                                            <h3 class="text-base font-bold text-slate-900">{{ cand.full_name }}</h3>
+                                            <p class="text-xs text-brand-700 font-medium">{{ cand.desired_title|default:"Ứng viên tiềm năng" }}</p>
+                                        </div>
+                                        {% if cand.is_user_cv %}
+                                            <span class="text-xs px-2 py-0.5 rounded bg-emerald-50 text-emerald-700 border border-emerald-200 font-medium">CV người dùng thực</span>
+                                        {% endif %}
+                                    </div>
+
+                                    <div class="flex flex-wrap gap-x-6 gap-y-1 text-xs text-slate-600 pt-1">
+                                        <span>Địa điểm: <strong class="text-slate-700">{{ cand.location|default:"Chưa cập nhật" }}</strong></span>
+                                        <span>Kinh nghiệm: <strong class="text-slate-700">{{ cand.experience_years|default:0 }} năm</strong></span>
+                                        {% if cand.expected_salary %}
+                                            <span>Lương mong muốn: <strong class="text-emerald-700">{{ cand.expected_salary }} triệu/tháng</strong></span>
+                                        {% endif %}
+                                    </div>
+                                </div>
+
+                                <div class="flex items-center space-x-4 shrink-0">
+                                    <div class="text-right">
+                                        <div class="text-xs text-slate-400">Khoảng cách cosine</div>
+                                        <div class="text-sm font-semibold text-blue-700 bg-blue-50 px-2.5 py-1 rounded-lg border border-blue-200 inline-block">
+                                            {{ cand.distance|floatformat:4 }}
+                                        </div>
+                                    </div>
+                                </div>
+                            </div>
+                        </div>
+                    {% endfor %}
+                </div>
+            {% else %}
+                <div class="bg-white p-12 text-center rounded-xl border border-slate-200 text-slate-500">
+                    Chưa tìm thấy ứng viên nào phù hợp với các tiêu chí đã chọn.
+                </div>
+            {% endif %}
+        </div>
+    {% endif %}
+</div>
+{% endblock %}

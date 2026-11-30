@@ -1,0 +1,42 @@
+{% extends 'base.html' %}
+
+{% block title %}Đăng nhập - JobFinder{% endblock %}
+
+{% block content %}
+<div class="min-h-[75vh] flex items-center justify-center py-12 px-4 sm:px-6 lg:px-8">
+    <div class="max-w-md w-full bg-white p-8 rounded-2xl shadow-sm border border-slate-200">
+        <div class="text-center mb-8">
+            <h2 class="text-2xl font-bold text-slate-900">Đăng nhập JobFinder</h2>
+            <p class="text-sm text-slate-500 mt-1">Một tài khoản cho cả ứng tuyển và tuyển dụng</p>
+        </div>
+
+        <form method="post" class="space-y-4">
+            {% csrf_token %}
+            
+            {% if form.errors %}
+                <div class="p-3 bg-red-50 text-red-700 text-xs rounded-lg border border-red-200">
+                    Tên đăng nhập hoặc mật khẩu không chính xác. Vui lòng thử lại.
+                </div>
+            {% endif %}
+
+            <div>
+                <label class="block text-xs font-semibold text-slate-700 uppercase tracking-wider mb-1">Tên đăng nhập</label>
+                {{ form.username }}
+            </div>
+
+            <div>
+                <label class="block text-xs font-semibold text-slate-700 uppercase tracking-wider mb-1">Mật khẩu</label>
+                {{ form.password }}
+            </div>
+
+            <button type="submit" class="w-full py-2.5 px-4 bg-brand-600 hover:bg-brand-700 text-white font-medium rounded-lg text-sm transition shadow-sm">
+                Đăng nhập
+            </button>
+        </form>
+
+        <div class="mt-6 text-center text-xs text-slate-500 border-t border-slate-100 pt-4">
+            Chưa có tài khoản? <a href="{% url 'register' %}" class="text-brand-600 hover:underline font-semibold">Đăng ký ngay</a>
+        </div>
+    </div>
+</div>
+{% endblock %}

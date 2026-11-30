@@ -1,0 +1,116 @@
+{% extends 'base.html' %}
+
+{% block title %}{{ job.job_title }} - JobFinder{% endblock %}
+
+{% block content %}
+<div class="max-w-5xl mx-auto px-4 sm:px-6 lg:px-8 py-10 space-y-6">
+    <!-- Nút quay lại & Header -->
+    <div class="flex items-center justify-between">
+        <a href="javascript:history.back()" class="text-sm font-medium text-slate-500 hover:text-brand-600 flex items-center">
+            &larr; Quay lại
+        </a>
+        <div class="flex items-center space-x-3">
+            {% if user.is_authenticated and job.posted_by_id == user.id %}
+                <a href="{% url 'edit_job' job.job_id %}" class="px-3 py-1.5 bg-amber-50 text-amber-700 hover:bg-amber-100 border border-amber-200 rounded-lg text-sm font-medium transition">
+                    Chỉnh sửa tin
+                </a>
+            {% endif %}
+            
+            {% if user.is_authenticated %}
+                <form action="{% url 'toggle_save_job' job.job_id %}" method="post">
+                    {% csrf_token %}
+                    <button type="submit" class="px-4 py-1.5 rounded-lg text-sm font-medium transition flex items-center space-x-1.5 {% if is_saved %}bg-brand-50 text-brand-700 border border-brand-200{% else %}bg-white border border-slate-300 text-slate-700 hover:bg-slate-50{% endif %}">
+                        <svg class="w-4 h-4 {% if is_saved %}fill-brand-600 text-brand-600{% endif %}" fill="none" stroke="currentColor" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M5 5a2 2 0 012-2h10a2 2 0 012 2v16l-7-3.5L5 21V5z"></path></svg>
+                        <span>{% if is_saved %}Đã lưu tin{% else %}Lưu tin tuyển dụng{% endif %}</span>
+                    </button>
+                </form>
+            {% endif %}
+        </div>
+    </div>
+
+    <!-- Thông tin tổng quan công việc -->
+    <div class="bg-white p-8 rounded-2xl border border-slate-200 shadow-sm space-y-6">
+        <div>
+            <span class="text-xs font-semibold px-2.5 py-1 rounded bg-brand-50 text-brand-700 border border-brand-200">
+                {{ job.category|default:"Tuyển dụng" }}
+            </span>
+            <h1 class="text-2xl sm:text-3xl font-extrabold text-slate-900 mt-3">{{ job.job_title }}</h1>
+            <p class="text-base text-slate-600 mt-1 font-medium">{{ job.company_name|default:"Nhà tuyển dụng JobFinder" }}</p>
+        </div>
+
+        <div class="grid grid-cols-2 sm:grid-cols-4 gap-4 p-4 bg-slate-50 rounded-xl border border-slate-100 text-sm">
+            <div>
+                <span class="block text-xs text-slate-400">Địa điểm</span>
+                <strong class="text-slate-800 font-semibold">{{ job.location|default:"Toàn quốc" }}</strong>
+            </div>
+            <div>
+                <span class="block text-xs text-slate-400">Mức lương</span>
+                <strong class="text-emerald-700 font-semibold">{{ job.salary|default:"Thỏa thuận" }}</strong>
+            </div>
+            <div>
+                <span class="block text-xs text-slate-400">Kinh nghiệm</span>
+                <strong class="text-slate-800 font-semibold">{{ job.experience_required|default:"Không nêu" }}</strong>
+            </div>
+            <div>
+                <span class="block text-xs text-slate-400">Hình thức</span>
+                <strong class="text-slate-800 font-semibold">{{ job.contract_type|default:"Toàn thời gian" }}</strong>
+            </div>
+        </div>
+
+        <!-- Các tính năng liên quan -->
+        <div class="flex flex-wrap gap-3 pt-2">
+            <a href="{% url 'similar_jobs' %}?job_id={{ job.job_id }}" class="px-4 py-2 bg-slate-100 hover:bg-slate-200 text-slate-700 text-xs font-medium rounded-lg transition flex items-center space-x-1.5">
+                <svg class="w-4 h-4 text-slate-500" fill="none" stroke="currentColor" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M19 11H5m14 0a2 2 0 012 2v6a2 2 0 01-2 2H5a2 2 0 01-2-2v-6a2 2 0 012-2m14 0V9a2 2 0 00-2-2M5 11V9a2 2 0 012-2m0 0V5a2 2 0 012-2h6a2 2 0 012 2v2M7 7h10"></path></svg>
+                <span>Tìm công việc tương tự</span>
+            </a>
+            <a href="{% url 'candidate_search' %}?job_id={{ job.job_id }}" class="px-4 py-2 bg-blue-50 hover:bg-blue-100 text-blue-700 border border-blue-200 text-xs font-medium rounded-lg transition flex items-center space-x-1.5">
+                <svg class="w-4 h-4 text-blue-600" fill="none" stroke="currentColor" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M17 20h5v-2a3 3 0 00-5.356-1.857M17 20H7m10 0v-2c0-.656-.126-1.283-.356-1.857M7 20H2v-2a3 3 0 015.356-1.857M7 20v-2c0-.656.126-1.283.356-1.857m0 0a5.002 5.002 0 019.288 0M15 7a3 3 0 11-6 0 3 3 0 016 0zm6 3a2 2 0 11-4 0 2 2 0 014 0zM7 10a2 2 0 11-4 0 2 2 0 014 0z"></path></svg>
+                <span>Tìm ứng viên cho tin này</span>
+            </a>
+            <a href="{% url 'duplicate_jobs' %}?job_id={{ job.job_id }}" class="px-4 py-2 bg-amber-50 hover:bg-amber-100 text-amber-700 border border-amber-200 text-xs font-medium rounded-lg transition flex items-center space-x-1.5">
+                <svg class="w-4 h-4 text-amber-600" fill="none" stroke="currentColor" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M8 7v8a2 2 0 002 2h6M8 7V5a2 2 0 012-2h4.586a1 1 0 01.707.293l4.414 4.414a1 1 0 01.293.707V15a2 2 0 01-2 2h-2M8 7H6a2 2 0 00-2 2v10a2 2 0 002 2h8a2 2 0 002-2v-2"></path></svg>
+                <span>Kiểm tra tin trùng lặp</span>
+            </a>
+        </div>
+    </div>
+
+    <!-- Chi tiết mô tả và yêu cầu -->
+    <div class="bg-white p-8 rounded-2xl border border-slate-200 shadow-sm space-y-8">
+        {% if job.technical_skills %}
+            <div>
+                <h3 class="text-base font-bold text-slate-900 mb-2">Kỹ năng yêu cầu</h3>
+                <div class="p-4 bg-slate-50 rounded-xl text-sm text-slate-700 leading-relaxed">
+                    {{ job.technical_skills }}
+                </div>
+            </div>
+        {% endif %}
+
+        {% if job.description %}
+            <div>
+                <h3 class="text-base font-bold text-slate-900 mb-2">Mô tả công việc</h3>
+                <div class="prose prose-sm max-w-none text-slate-700 whitespace-pre-line leading-relaxed">
+                    {{ job.description }}
+                </div>
+            </div>
+        {% endif %}
+
+        {% if job.requirements_text %}
+            <div>
+                <h3 class="text-base font-bold text-slate-900 mb-2">Yêu cầu ứng viên</h3>
+                <div class="prose prose-sm max-w-none text-slate-700 whitespace-pre-line leading-relaxed">
+                    {{ job.requirements_text }}
+                </div>
+            </div>
+        {% endif %}
+
+        {% if job.benefits %}
+            <div>
+                <h3 class="text-base font-bold text-slate-900 mb-2">Quyền lợi được hưởng</h3>
+                <div class="prose prose-sm max-w-none text-slate-700 whitespace-pre-line leading-relaxed">
+                    {{ job.benefits }}
+                </div>
+            </div>
+        {% endif %}
+    </div>
+</div>
+{% endblock %}

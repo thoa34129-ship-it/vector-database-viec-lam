@@ -1,0 +1,59 @@
+{% extends 'base.html' %}
+
+{% block title %}Công việc đã lưu - JobFinder{% endblock %}
+
+{% block content %}
+<div class="max-w-7xl mx-auto px-4 sm:px-6 lg:px-8 py-10">
+    <div class="pb-6 border-b border-slate-200">
+        <h1 class="text-3xl font-bold text-slate-900">Công việc đã lưu</h1>
+        <p class="text-slate-600 text-sm mt-1">Danh sách các cơ hội việc làm bạn đã đánh dấu quan tâm</p>
+    </div>
+
+    <div class="mt-8">
+        {% if saved_list %}
+            <div class="grid grid-cols-1 gap-4">
+                {% for item in saved_list %}
+                    <div class="bg-white p-6 rounded-2xl border border-slate-200 shadow-sm flex flex-col sm:flex-row justify-between items-start sm:items-center gap-4 hover:shadow-md transition">
+                        <div class="space-y-1">
+                            <span class="text-xs font-semibold px-2 py-0.5 rounded bg-brand-50 text-brand-700 border border-brand-200">
+                                {{ item.job.category|default:"Việc làm" }}
+                            </span>
+                            <h3 class="text-lg font-bold text-slate-900 hover:text-brand-600">
+                                <a href="{% url 'job_detail' item.job.job_id %}">{{ item.job.job_title }}</a>
+                            </h3>
+                            <div class="flex flex-wrap gap-x-4 text-xs text-slate-500">
+                                <span>Địa điểm: <strong class="text-slate-700">{{ item.job.location|default:"Toàn quốc" }}</strong></span>
+                                <span>Mức lương: <strong class="text-emerald-700">{{ item.job.salary|default:"Thỏa thuận" }}</strong></span>
+                                <span>Đã lưu vào: {{ item.created_at|date:"d/m/Y" }}</span>
+                            </div>
+                        </div>
+
+                        <div class="flex items-center space-x-3 shrink-0">
+                            <a href="{% url 'job_detail' item.job.job_id %}" class="px-4 py-2 bg-brand-600 hover:bg-brand-700 text-white text-xs font-semibold rounded-lg transition shadow-sm">
+                                Ứng tuyển / Xem tin &rarr;
+                            </a>
+                            <form action="{% url 'toggle_save_job' item.job.job_id %}" method="post">
+                                {% csrf_token %}
+                                <button type="submit" class="px-3 py-2 text-slate-400 hover:text-red-600 text-xs font-medium rounded-lg hover:bg-red-50 transition border border-slate-200">
+                                    Bỏ lưu
+                                </button>
+                            </form>
+                        </div>
+                    </div>
+                {% endfor %}
+            </div>
+        {% else %}
+            <div class="bg-white p-12 text-center rounded-2xl border border-slate-200">
+                <svg class="w-12 h-12 text-slate-300 mx-auto mb-3" fill="none" stroke="currentColor" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M5 5a2 2 0 012-2h10a2 2 0 012 2v16l-7-3.5L5 21V5z"></path></svg>
+                <h3 class="text-base font-semibold text-slate-800">Bạn chưa lưu công việc nào</h3>
+                <p class="text-sm text-slate-500 mt-1">Khi tìm kiếm việc làm, nhấn nút "Lưu tin" để lưu lại vào danh sách này.</p>
+                <div class="mt-6">
+                    <a href="{% url 'job_search' %}" class="inline-flex items-center px-4 py-2 bg-brand-600 hover:bg-brand-700 text-white text-sm font-medium rounded-lg shadow-sm transition">
+                        Khám phá việc làm ngay
+                    </a>
+                </div>
+            </div>
+        {% endif %}
+    </div>
+</div>
+{% endblock %}

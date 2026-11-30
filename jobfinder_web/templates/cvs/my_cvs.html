@@ -1,0 +1,93 @@
+{% extends 'base.html' %}
+
+{% block title %}Quản lý CV của tôi - JobFinder{% endblock %}
+
+{% block content %}
+<div class="max-w-7xl mx-auto px-4 sm:px-6 lg:px-8 py-10">
+    <div class="flex flex-col sm:flex-row sm:items-center justify-between pb-6 border-b border-slate-200 gap-4">
+        <div>
+            <h1 class="text-3xl font-bold text-slate-900">Hồ sơ CV của tôi</h1>
+            <p class="text-slate-600 text-sm mt-1">Quản lý các bản CV đã tải lên và quyền riêng tư hiển thị với nhà tuyển dụng</p>
+        </div>
+        <a href="{% url 'upload_cv' %}" class="inline-flex items-center px-4 py-2.5 bg-brand-600 hover:bg-brand-700 text-white text-sm font-medium rounded-lg transition shadow-sm">
+            <svg class="w-4 h-4 mr-2" fill="none" stroke="currentColor" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M12 4v16m8-8H4"></path></svg>
+            Tải lên CV mới
+        </a>
+    </div>
+
+    <div class="mt-8">
+        {% if cv_list %}
+            <div class="grid grid-cols-1 md:grid-cols-2 gap-6">
+                {% for cv in cv_list %}
+                    <div class="bg-white p-6 rounded-2xl border border-slate-200 shadow-sm flex flex-col justify-between space-y-4 hover:shadow-md transition">
+                        <div class="space-y-2">
+                            <div class="flex items-center justify-between">
+                                <span class="text-xs font-semibold px-2.5 py-0.5 rounded uppercase {% if cv.file_type == 'pdf' %}bg-red-50 text-red-700 border border-red-200{% else %}bg-blue-50 text-blue-700 border border-blue-200{% endif %}">
+                                    {{ cv.file_type }}
+                                </span>
+                                <div>
+                                    {% if cv.is_confirmed %}
+                                        <span class="text-xs px-2 py-0.5 rounded bg-emerald-50 text-emerald-700 border border-emerald-200 font-medium">Vector đã kích hoạt</span>
+                                    {% else %}
+                                        <span class="text-xs px-2 py-0.5 rounded bg-amber-50 text-amber-700 border border-amber-200 font-medium">Chưa xác nhận</span>
+                                    {% endif %}
+                                </div>
+                            </div>
+
+                            <h3 class="text-lg font-bold text-slate-900">{{ cv.title }}</h3>
+                            <p class="text-xs text-slate-500">Ứng viên: <strong class="text-slate-700">{{ cv.full_name|default:user.get_full_name|default:user.username }}</strong></p>
+
+                            {% if cv.skills %}
+                                <div class="text-xs text-slate-600 line-clamp-2 bg-slate-50 p-2.5 rounded-lg border border-slate-100">
+                                    <strong>Kỹ năng:</strong> {{ cv.skills }}
+                                </div>
+                            {% endif %}
+
+                            <div class="text-[11px] text-slate-400">
+                                Cập nhật: {{ cv.updated_at|date:"d/m/Y H:i" }}
+                            </div>
+                        </div>
+
+                        <!-- Các hành động -->
+                        <div class="pt-4 border-t border-slate-100 flex flex-wrap items-center justify-between gap-2">
+                            <!-- Toggle riêng tư -->
+                            <form action="{% url 'toggle_cv_visibility' cv.id %}" method="post">
+                                {% csrf_token %}
+                                <button type="submit" class="text-xs font-medium px-2.5 py-1 rounded-lg border transition {% if cv.is_public %}bg-emerald-50 text-emerald-700 border-emerald-200 hover:bg-emerald-100{% else %}bg-slate-100 text-slate-600 border-slate-200 hover:bg-slate-200{% endif %}">
+                                    {% if cv.is_public %}🌐 Công khai{% else %}🔒 Riêng tư{% endif %}
+                                </button>
+                            </form>
+
+                            <div class="flex items-center space-x-2">
+                                <a href="{% url 'cv_recommendations' %}?cv_id={{ cv.id }}&mode=my_cv" class="px-3 py-1 bg-brand-50 text-brand-700 hover:bg-brand-100 border border-brand-200 rounded-lg text-xs font-semibold transition">
+                                    Tìm việc khớp
+                                </a>
+                                <a href="{% url 'review_cv' cv.id %}" class="px-2.5 py-1 text-slate-600 hover:text-slate-900 text-xs font-medium">
+                                    Sửa
+                                </a>
+                                <form action="{% url 'delete_cv' cv.id %}" method="post" onsubmit="return confirm('Bạn có chắc chắn muốn xóa CV này?');">
+                                    {% csrf_token %}
+                                    <button type="submit" class="px-2.5 py-1 text-red-600 hover:text-red-800 text-xs font-medium">
+                                        Xóa
+                                    </button>
+                                </form>
+                            </div>
+                        </div>
+                    </div>
+                {% endfor %}
+            </div>
+        {% else %}
+            <div class="bg-white p-12 text-center rounded-2xl border border-slate-200">
+                <svg class="w-12 h-12 text-slate-300 mx-auto mb-3" fill="none" stroke="currentColor" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M9 12h6m-6 4h6m2 5H7a2 2 0 01-2-2V5a2 2 0 012-2h5.586a1 1 0 01.707.293l5.414 5.414a1 1 0 01.293.707V19a2 2 0 01-2 2z"></path></svg>
+                <h3 class="text-base font-semibold text-slate-800">Bạn chưa tải lên CV nào</h3>
+                <p class="text-sm text-slate-500 mt-1">Tải lên file PDF hoặc DOCX để nhận các cơ hội việc làm AI gợi ý chuẩn xác nhất.</p>
+                <div class="mt-6">
+                    <a href="{% url 'upload_cv' %}" class="inline-flex items-center px-4 py-2 bg-brand-600 hover:bg-brand-700 text-white text-sm font-medium rounded-lg shadow-sm transition">
+                        Tải CV ngay
+                    </a>
+                </div>
+            </div>
+        {% endif %}
+    </div>
+</div>
+{% endblock %}

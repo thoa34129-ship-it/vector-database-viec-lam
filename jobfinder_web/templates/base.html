@@ -1,0 +1,164 @@
+<!DOCTYPE html>
+<html lang="vi" class="h-full bg-slate-50">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>{% block title %}JobFinder - Nền tảng tuyển dụng thông minh{% endblock %}</title>
+    <!-- Tailwind CSS CDN -->
+    <script src="https://cdn.tailwindcss.com"></script>
+    <script>
+        tailwind.config = {
+            theme: {
+                extend: {
+                    colors: {
+                        brand: {
+                            50: '#ecfdf5',
+                            100: '#d1fae5',
+                            500: '#10b981',
+                            600: '#059669',
+                            700: '#047857',
+                            800: '#065f46',
+                            900: '#064e3b',
+                        }
+                    }
+                }
+            }
+        }
+    </script>
+    <!-- Google Fonts Inter -->
+    <link rel="preconnect" href="https://fonts.googleapis.com">
+    <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+    <link href="https://fonts.googleapis.com/css2?family=Inter:wght@300;400;500;600;700&display=swap" rel="stylesheet">
+    <style>
+        body { font-family: 'Inter', sans-serif; }
+    </style>
+</head>
+<body class="flex flex-col min-h-full text-slate-800">
+    <!-- Navbar -->
+    <header class="bg-white border-b border-slate-200 sticky top-0 z-50 shadow-sm">
+        <div class="max-w-7xl mx-auto px-4 sm:px-6 lg:px-8">
+            <div class="flex justify-between h-16">
+                <!-- Logo & Menu trái -->
+                <div class="flex items-center space-x-8">
+                    <a href="{% url 'home' %}" class="flex items-center space-x-2 text-brand-700 font-bold text-xl tracking-tight">
+                        <svg class="w-8 h-8 text-brand-600" fill="none" stroke="currentColor" viewBox="0 0 24 24">
+                            <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M21 13.255A23.931 23.931 0 0112 15c-3.183 0-6.22-.62-9-1.745M16 6V4a2 2 0 00-2-2h-4a2 2 0 00-2 2v2m4 6h.01M5 20h14a2 2 0 002-2V8a2 2 0 00-2-2H5a2 2 0 00-2 2v10a2 2 0 002 2z"></path>
+                        </svg>
+                        <span>Job<span class="text-slate-900">Finder</span></span>
+                    </a>
+                    <nav class="hidden md:flex space-x-6 text-sm font-medium">
+                        <a href="{% url 'job_search' %}" class="text-slate-600 hover:text-brand-600 transition">Tìm việc làm</a>
+                        <a href="{% url 'cv_recommendations' %}" class="text-slate-600 hover:text-brand-600 transition">Gợi ý từ CV</a>
+                        <a href="{% url 'create_job' %}" class="text-slate-600 hover:text-brand-600 transition">Đăng tin tuyển dụng</a>
+                        <a href="{% url 'candidate_search' %}" class="text-slate-600 hover:text-brand-600 transition">Tìm ứng viên</a>
+                        <a href="{% url 'similar_jobs' %}" class="text-slate-600 hover:text-brand-600 transition">Việc tương tự</a>
+                        <a href="{% url 'duplicate_jobs' %}" class="text-slate-600 hover:text-brand-600 transition">Kiểm tra tin trùng</a>
+                    </nav>
+                </div>
+
+                <!-- Menu phải: Người dùng -->
+                <div class="flex items-center space-x-4">
+                    {% if user.is_authenticated %}
+                        <div class="relative" id="userMenuContainer">
+                            <button id="userMenuBtn" onclick="toggleUserDropdown(event)" class="flex items-center space-x-2 text-sm font-medium text-slate-700 hover:text-brand-600 focus:outline-none py-1.5 px-2 rounded-lg hover:bg-slate-50 transition cursor-pointer">
+                                <div class="w-8 h-8 rounded-full bg-brand-100 text-brand-700 flex items-center justify-center font-bold">
+                                    {{ user.first_name|default:user.username|make_list|first|upper }}
+                                </div>
+                                <span class="hidden sm:inline font-semibold">{{ user.get_full_name|default:user.username }}</span>
+                                <svg class="w-4 h-4 text-slate-400" fill="none" stroke="currentColor" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M19 9l-7 7-7-7"></path></svg>
+                            </button>
+                            <!-- Dropdown menu -->
+                            <div id="userDropdown" class="absolute right-0 mt-2 w-56 bg-white rounded-xl shadow-xl border border-slate-100 py-2 hidden z-50 transition-all duration-150">
+                                <div class="px-4 py-2 border-b border-slate-100 text-xs text-slate-500">
+                                    Đăng nhập với <span class="font-semibold text-slate-700">{{ user.username }}</span>
+                                </div>
+                                <a href="{% url 'profile' %}" class="block px-4 py-2 text-sm text-slate-700 hover:bg-slate-50 hover:text-brand-600">Hồ sơ cá nhân</a>
+                                <a href="{% url 'my_cvs' %}" class="block px-4 py-2 text-sm text-slate-700 hover:bg-slate-50 hover:text-brand-600">CV của tôi</a>
+                                <a href="{% url 'saved_jobs' %}" class="block px-4 py-2 text-sm text-slate-700 hover:bg-slate-50 hover:text-brand-600">Việc làm đã lưu</a>
+                                <div class="border-t border-slate-100 my-1"></div>
+                                <a href="{% url 'my_jobs' %}" class="block px-4 py-2 text-sm text-slate-700 hover:bg-slate-50 hover:text-brand-600">Tin tuyển dụng đã đăng</a>
+                                <a href="{% url 'create_job' %}" class="block px-4 py-2 text-sm text-slate-700 hover:bg-slate-50 hover:text-brand-600">+ Đăng tin mới</a>
+                                <div class="border-t border-slate-100 my-1"></div>
+                                <a href="{% url 'logout' %}" class="block px-4 py-2 text-sm text-red-600 hover:bg-red-50">Đăng xuất</a>
+                            </div>
+                        </div>
+                    {% else %}
+                        <a href="{% url 'login' %}" class="text-sm font-medium text-slate-700 hover:text-brand-600 transition">Đăng nhập</a>
+                        <a href="{% url 'register' %}" class="inline-flex items-center justify-center px-4 py-2 text-sm font-medium text-white bg-brand-600 rounded-lg hover:bg-brand-700 shadow-sm transition">Đăng ký ngay</a>
+                    {% endif %}
+                </div>
+            </div>
+        </div>
+    </header>
+
+    <!-- Thông báo Messages -->
+    {% if messages %}
+        <div class="max-w-7xl mx-auto px-4 sm:px-6 lg:px-8 mt-4 w-full">
+            {% for message in messages %}
+                <div class="p-4 mb-3 rounded-lg text-sm flex items-center justify-between {% if message.tags == 'error' %}bg-red-50 text-red-800 border border-red-200{% elif message.tags == 'success' %}bg-emerald-50 text-emerald-800 border border-emerald-200{% elif message.tags == 'warning' %}bg-amber-50 text-amber-800 border border-amber-200{% else %}bg-blue-50 text-blue-800 border border-blue-200{% endif %}">
+                    <span>{{ message }}</span>
+                    <button onclick="this.parentElement.remove()" class="text-slate-400 hover:text-slate-600 font-bold ml-4">✕</button>
+                </div>
+            {% endfor %}
+        </div>
+    {% endif %}
+
+    <!-- Nội dung chính -->
+    <main class="flex-1">
+        {% block content %}{% endblock %}
+    </main>
+
+    <!-- Footer -->
+    <footer class="bg-white border-t border-slate-200 mt-16 py-8 text-slate-500 text-sm">
+        <div class="max-w-7xl mx-auto px-4 sm:px-6 lg:px-8 flex flex-col md:flex-row justify-between items-center space-y-4 md:space-y-0">
+            <div class="flex items-center space-x-2">
+                <span class="font-bold text-slate-800">JobFinder</span>
+                <span>— Nền tảng kết nối việc làm thông minh với Vector Search E5 & PostgreSQL</span>
+            </div>
+            <div class="text-xs text-slate-400">
+                Vector Dimension: 384 | Metric: Cosine Distance | Model: multilingual-e5-small
+            </div>
+        </div>
+    </footer>
+
+    <!-- Script xử lý menu người dùng thông minh & mượt mà -->
+    <script>
+        function toggleUserDropdown(e) {
+            if (e) e.stopPropagation();
+            const dropdown = document.getElementById('userDropdown');
+            if (dropdown) {
+                dropdown.classList.toggle('hidden');
+            }
+        }
+
+        // Đóng menu khi click ra ngoài
+        document.addEventListener('click', function(e) {
+            const container = document.getElementById('userMenuContainer');
+            const dropdown = document.getElementById('userDropdown');
+            if (dropdown && container && !container.contains(e.target)) {
+                dropdown.classList.add('hidden');
+            }
+        });
+
+        // Hỗ trợ rê chuột (hover) mượt mà với độ trễ 350ms giúp chuột di chuyển thoải mái không bị biến mất
+        document.addEventListener('DOMContentLoaded', function() {
+            const container = document.getElementById('userMenuContainer');
+            const dropdown = document.getElementById('userDropdown');
+            let timer = null;
+
+            if (container && dropdown) {
+                container.addEventListener('mouseenter', function() {
+                    if (timer) clearTimeout(timer);
+                    dropdown.classList.remove('hidden');
+                });
+
+                container.addEventListener('mouseleave', function() {
+                    timer = setTimeout(function() {
+                        dropdown.classList.add('hidden');
+                    }, 350);
+                });
+            }
+        });
+    </script>
+</body>
+</html>
